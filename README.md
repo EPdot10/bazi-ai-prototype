@@ -12,6 +12,22 @@ MING is a bilingual (English/Chinese) prototype that turns selected Chinese meta
 - Feedback is opt-in. Survey and prediction feedback are written to Cloudflare D1; the feedback API does not accept birth date, name, city, or chart data.
 - The two fixed-result dates (`1000-01-01` and `1000-01-02`) remain reserved for testing but their fixture switch is disabled. They use the normal live interpretation path while `ENABLE_TEST_FIXTURES` is false.
 
+## v3 modules (November 2026)
+
+All modules share one profile list and one record store (browser for guests, D1 for accounts). Every AI reading has the same shape (headline, overview, sections with basis → rule → meaning reasoning, limits, memory summary) and every section, step or term can open a saved follow-up thread (20 per day).
+
+| Route | Module | Calculation |
+|---|---|---|
+| `/bazi` | BaZi | `lib/bazi/full.ts` (lunar-javascript, true solar time) |
+| `/ziwei` | Zi Wei Dou Shu | `lib/ziwei/full.ts` (iztro, server only) |
+| `/zodiac` | Zodiac | `lib/zodiac.ts` (pure) + BaZi year pillar |
+| `/love` | Love (solo or pair) | `lib/server/modules.ts` `loveChart` / `loveFacts` |
+| `/liuyao` | Six Yao | `lib/iching.ts` + `lib/divination.ts` (month/day/void) |
+| `/find` | Find (Xiao Liu Ren) | `lib/xiaoliuren.ts` + `lib/divination.ts` |
+| `/synthesis` | Cross-system synthesis | BaZi + Zi Wei + zodiac facts + saved-record memory |
+
+APIs: `/api/module-chart` (deterministic charts), `/api/reading` (AI readings), `/api/ask` (follow-ups; `context.module` makes the server recompute that module's facts). Glossary: `lib/content/glossary.ts` + `glossary-more.ts`, looked up with a per-page scope so terms like 七杀 resolve to the right system. After adding Chinese copy, run `node scripts/build-fonts.mjs` to refresh the font subset.
+
 ## v2 product (redesign/v2, November 2026)
 
 The site is now a profile-centred product rather than a single reading:

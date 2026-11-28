@@ -48,6 +48,17 @@ export async function writeReading(options: {
   memory?: unknown;
   maxTokens?: number;
 }) {
+  try {
+    return await writeOnce(options);
+  } catch (error) {
+    // One retry: occasional malformed or empty JSON from the model.
+    if (error instanceof Error && error.message.includes('not configured')) throw error;
+    console.warn('reading retry', error);
+    return writeOnce(options);
+  }
+}
+
+async function writeOnce(options: Parameters<typeof writeReading>[0]) {
   const ids = options.sections.map((s) => s.id);
   const raw = (await callDeepSeekJson({
     maxTokens: options.maxTokens ?? 4_200,
