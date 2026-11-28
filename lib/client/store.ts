@@ -71,20 +71,22 @@ export function useLocale(): [Locale, (locale: Locale) => void] {
 export interface SessionState {
   loading: boolean;
   user: { email: string } | null;
+  /** False until an email provider is configured; login UI stays hidden. */
+  authEnabled: boolean;
 }
 
-let sessionCache: SessionState = { loading: true, user: null };
+let sessionCache: SessionState = { loading: true, user: null, authEnabled: false };
 let sessionRequest: Promise<void> | null = null;
 const sessionListeners = new Set<Listener>();
 
 export function refreshSession() {
   sessionRequest = fetch('/api/me', { credentials: 'same-origin' })
-    .then((response) => response.json() as Promise<{ user: { email: string } | null }>)
+    .then((response) => response.json() as Promise<{ user: { email: string } | null; authEnabled?: boolean }>)
     .then((body) => {
-      sessionCache = { loading: false, user: body.user };
+      sessionCache = { loading: false, user: body.user, authEnabled: Boolean(body.authEnabled) };
     })
     .catch(() => {
-      sessionCache = { loading: false, user: null };
+      sessionCache = { loading: false, user: null, authEnabled: false };
     })
     .finally(() => {
       for (const listener of sessionListeners) listener();
@@ -109,7 +111,7 @@ export function useSession() {
 
 export async function signOut() {
   await fetch('/api/auth/logout', { method: 'POST' });
-  sessionCache = { loading: false, user: null };
+  sessionCache = { ...sessionCache, loading: false, user: null };
   for (const listener of sessionListeners) listener();
 }
 

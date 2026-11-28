@@ -88,11 +88,11 @@ export function AppShell({ children, wide = false }: { children: React.ReactNode
               <Link className="hidden text-sm font-medium text-[#1f2a44]/75 hover:text-[#1f2a44] sm:block" href="/account">
                 {zh ? '账户' : 'Account'}
               </Link>
-            ) : (
+            ) : session.authEnabled ? (
               <Link className="text-sm font-medium text-[#1f2a44]/75 hover:text-[#1f2a44]" href="/login">
                 {zh ? '登录' : 'Sign in'}
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </header>

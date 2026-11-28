@@ -35,6 +35,10 @@ Without sign-in, profiles live in `localStorage` only. With sign-in they sync to
 
 ### Production setup for v2
 
+Sign-in is optional. Until `RESEND_API_KEY` is set, `/api/me` reports `authEnabled: false` and every login entry point is hidden; all other features work with charts stored on the device.
+
+Automatic deploys (Cloudflare Workers Builds, connected to this GitHub repo): production branch `main`, build command `npm run build`, deploy command `npm run deploy:ci` (applies D1 migrations, then deploys with `--keep-vars`). Set the build variable `NODE_VERSION=22`.
+
 1. Apply the new migration: `npm run build && npx wrangler d1 migrations apply FEEDBACK_DB --remote --config dist/server/wrangler.json`
 2. Worker secrets / variables (Cloudflare dashboard → Workers → bazi-ai-prototype → Settings → Variables and Secrets):
    - `RESEND_API_KEY` (secret) — from resend.com, after verifying the `epdotstudio.com` domain there

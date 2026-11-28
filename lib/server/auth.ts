@@ -1,6 +1,11 @@
 import { envValue, getDb } from '@/lib/server/db';
 
 export const SESSION_COOKIE = 'ming_session';
+
+/** Sign-in needs an email provider (or dev links). Without it, the UI hides login. */
+export function authEnabled() {
+  return Boolean(envValue('RESEND_API_KEY')) || envValue('AUTH_DEV_LINKS') === 'true';
+}
 const SESSION_DAYS = 60;
 const TOKEN_MINUTES = 20;
 

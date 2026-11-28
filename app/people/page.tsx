@@ -100,7 +100,7 @@ export default function PeoplePage() {
         <p className="mt-8 text-[#1f2a44]/65">{zh ? '还没有命盘。从你自己开始吧。' : 'No charts yet. Start with your own.'}</p>
       ) : null}
 
-      {!session.user && profiles.length ? (
+      {session.authEnabled && !session.user && profiles.length ? (
         <p className="mt-10 rounded-2xl border border-[#b08d4a]/40 bg-[#b08d4a]/8 p-5 text-[#1f2a44]/80">
           {zh ? '这些命盘只保存在这台设备上。' : 'These charts live on this device only. '}
           <Link className="font-semibold text-[#c2402f] underline-offset-4 hover:underline" href="/login?next=/people">

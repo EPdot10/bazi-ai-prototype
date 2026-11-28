@@ -5,11 +5,12 @@ import { LoaderCircle, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { AppShell } from '@/components/app-shell';
-import { useLocale } from '@/lib/client/store';
+import { useLocale, useSession } from '@/lib/client/store';
 
 export default function LoginPage() {
   const [locale] = useLocale();
   const zh = locale === 'zh';
+  const session = useSession();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
@@ -57,7 +58,15 @@ export default function LoginPage() {
         <p className="mt-2 text-[#1f2a44]/70">
           {zh ? '不需要密码。我们会把登录链接发到你的邮箱。登录后，你的命盘会在所有设备上同步。' : 'No password. We email you a sign-in link, and your charts follow you to every device.'}
         </p>
-        {state === 'sent' ? (
+        {!session.loading && !session.authEnabled ? (
+          <div className="sheet mt-8 p-6">
+            <p className="font-semibold text-[#1f2a44]">{zh ? '账号登录即将开放' : 'Accounts are coming soon'}</p>
+            <p className="mt-1 text-[#1f2a44]/70">
+              {zh ? '目前你的命盘保存在这台设备上，所有功能都可以正常使用。' : 'For now your charts are saved on this device, and every feature works without an account.'}
+            </p>
+            <Link className="btn btn-seal mt-4" href="/me">{zh ? '打开我的命盘' : 'Open my chart'}</Link>
+          </div>
+        ) : state === 'sent' ? (
           <div className="sheet mt-8 p-6">
             <Mail aria-hidden className="size-6 text-[#c2402f]" />
             <p className="mt-3 font-semibold text-[#1f2a44]">{zh ? '请查看邮箱' : 'Check your inbox'}</p>

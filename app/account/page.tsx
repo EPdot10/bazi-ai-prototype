@@ -60,7 +60,7 @@ export default function AccountPage() {
             {zh ? '你还没有登录，命盘只保存在这台设备上。' : 'You are not signed in. Your charts live on this device only.'}
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link className="btn btn-seal" href="/login">{zh ? '登录' : 'Sign in'}</Link>
+            {session.authEnabled ? <Link className="btn btn-seal" href="/login">{zh ? '登录' : 'Sign in'}</Link> : null}
             {profiles.length ? (
               <button className="btn btn-ghost" onClick={clearDevice} type="button">{zh ? '清除本机命盘' : 'Clear this device'}</button>
             ) : null}

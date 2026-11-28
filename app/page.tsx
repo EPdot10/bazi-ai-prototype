@@ -72,7 +72,7 @@ export default function Landing() {
             )}
           </div>
           <p className="mt-3 text-sm text-[#1f2a44]/55">
-            {zh ? '免费，无需注册。资料默认只保存在你的设备上。' : 'Free, no sign-up. Your details stay on this device unless you create an account.'}
+            {zh ? '免费，无需注册。资料只保存在你的设备上。' : 'Free, no sign-up. Your details stay on this device.'}
           </p>
         </div>
 

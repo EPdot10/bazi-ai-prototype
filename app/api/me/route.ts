@@ -1,11 +1,11 @@
-import { currentUser } from '@/lib/server/auth';
+import { authEnabled, currentUser } from '@/lib/server/auth';
 import { getDb } from '@/lib/server/db';
 import { jsonWithRequestId, requestId } from '@/lib/request-guard';
 
 export async function GET(request: Request) {
   const id = requestId();
   const user = await currentUser(request);
-  return jsonWithRequestId({ user: user ? { email: user.email } : null }, id);
+  return jsonWithRequestId({ user: user ? { email: user.email } : null, authEnabled: authEnabled() }, id);
 }
 
 /** Deletes the account, its sessions and every saved profile. */
