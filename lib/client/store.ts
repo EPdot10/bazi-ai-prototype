@@ -18,7 +18,7 @@ function emit() {
 function subscribe(listener: Listener) {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === PROFILES_KEY || event.key === LOCALE_KEY) listener();
+    if (event.key === PROFILES_KEY || event.key === LOCALE_KEY || event.key === 'ming:records:v1') listener();
   };
   window.addEventListener('storage', onStorage);
   return () => {
@@ -70,28 +70,34 @@ export function useLocale(): [Locale, (locale: Locale) => void] {
 
 export interface SessionState {
   loading: boolean;
-  user: { email: string } | null;
-  /** False until an email provider is configured; login UI stays hidden. */
+  user: { email: string; username: string } | null;
   authEnabled: boolean;
+  usage: { remaining: number; limit: number } | null;
 }
 
-let sessionCache: SessionState = { loading: true, user: null, authEnabled: false };
+let sessionCache: SessionState = { loading: true, user: null, authEnabled: true, usage: null };
 let sessionRequest: Promise<void> | null = null;
 const sessionListeners = new Set<Listener>();
+function emitSession() {
+  for (const listener of sessionListeners) listener();
+}
 
 export function refreshSession() {
   sessionRequest = fetch('/api/me', { credentials: 'same-origin' })
-    .then((response) => response.json() as Promise<{ user: { email: string } | null; authEnabled?: boolean }>)
+    .then((response) => response.json() as Promise<{ user: SessionState['user']; authEnabled?: boolean; usage?: SessionState['usage'] }>)
     .then((body) => {
-      sessionCache = { loading: false, user: body.user, authEnabled: Boolean(body.authEnabled) };
+      sessionCache = { loading: false, user: body.user, authEnabled: body.authEnabled !== false, usage: body.usage ?? null };
     })
     .catch(() => {
-      sessionCache = { loading: false, user: null, authEnabled: false };
+      sessionCache = { ...sessionCache, loading: false };
     })
-    .finally(() => {
-      for (const listener of sessionListeners) listener();
-    });
+    .finally(emitSession);
   return sessionRequest;
+}
+
+export function setUsageRemaining(remaining: number, limit: number) {
+  sessionCache = { ...sessionCache, usage: { remaining, limit } };
+  emitSession();
 }
 
 export function useSession() {
@@ -112,99 +118,139 @@ export function useSession() {
 export async function signOut() {
   await fetch('/api/auth/logout', { method: 'POST' });
   sessionCache = { ...sessionCache, loading: false, user: null };
-  for (const listener of sessionListeners) listener();
+  emitSession();
 }
 
-/* ---------------- Profiles ---------------- */
-
-let profilesCache: Profile[] | null = null;
-let profilesRaw: string | null = null;
-const EMPTY: Profile[] = [];
-
-function readProfiles(): Profile[] {
-  const raw = safeGet(PROFILES_KEY);
-  if (raw === profilesRaw && profilesCache) return profilesCache;
-  profilesRaw = raw;
-  try {
-    const parsed = raw ? (JSON.parse(raw) as Profile[]) : [];
-    profilesCache = Array.isArray(parsed) ? parsed : [];
-  } catch {
-    profilesCache = [];
-  }
-  return profilesCache;
+/** After sign-in or sign-up: refresh session, then merge local data into the account. */
+export async function afterSignIn() {
+  await refreshSession();
+  await Promise.all([profilesCollection.sync(), recordsCollection.sync()]);
 }
 
-function writeProfiles(profiles: Profile[]) {
-  const raw = JSON.stringify(profiles);
-  profilesRaw = raw;
-  profilesCache = profiles;
-  safeSet(PROFILES_KEY, raw);
-  emit();
+/* ---------------- Synced collections (local first, cloud when signed in) ---------------- */
+
+interface Item {
+  id: string;
+  updatedAt: number;
+  createdAt: number;
 }
 
-async function pushToServer(profiles: Profile[]) {
-  if (!sessionCache.user) return;
-  try {
-    await fetch('/api/profiles', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profiles }),
-    });
-  } catch {
-    // Local copy stays authoritative until the next successful sync.
-  }
-}
+function createCollection<T extends Item>(storageKey: string, endpoint: string, listKey: string) {
+  let cache: T[] | null = null;
+  let raw: string | null = null;
+  const empty: T[] = [];
 
-/** Merges local and server profiles after sign-in (newest edit wins). */
-export async function syncProfilesWithServer() {
-  if (!sessionCache.user) return;
-  try {
-    const response = await fetch('/api/profiles');
-    if (!response.ok) return;
-    const body = (await response.json()) as { profiles: Profile[] };
-    const merged = new Map<string, Profile>();
-    for (const profile of [...body.profiles, ...readProfiles()]) {
-      const existing = merged.get(profile.id);
-      if (!existing || existing.updatedAt < profile.updatedAt) merged.set(profile.id, profile);
+  function read(): T[] {
+    const current = safeGet(storageKey);
+    if (current === raw && cache) return cache;
+    raw = current;
+    try {
+      const parsed = current ? (JSON.parse(current) as T[]) : [];
+      cache = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      cache = [];
     }
-    const list = [...merged.values()].sort((a, b) => a.createdAt - b.createdAt);
-    writeProfiles(list);
-    await pushToServer(list);
-  } catch {
-    // Offline or not migrated yet; keep local data.
+    return cache;
   }
+
+  function write(items: T[]) {
+    const next = JSON.stringify(items);
+    raw = next;
+    cache = items;
+    safeSet(storageKey, next);
+    emit();
+  }
+
+  async function push(items: T[]) {
+    if (!sessionCache.user || !items.length) return;
+    try {
+      await fetch(endpoint, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [listKey]: items }),
+      });
+    } catch {
+      // Local copy stays; the next sync retries.
+    }
+  }
+
+  async function sync() {
+    if (!sessionCache.user) return;
+    try {
+      const response = await fetch(endpoint);
+      if (!response.ok) return;
+      const body = (await response.json()) as Record<string, T[]>;
+      const merged = new Map<string, T>();
+      for (const item of [...(body[listKey] ?? []), ...read()]) {
+        const existing = merged.get(item.id);
+        if (!existing || existing.updatedAt < item.updatedAt) merged.set(item.id, item);
+      }
+      const list = [...merged.values()].sort((a, b) => a.createdAt - b.createdAt);
+      write(list);
+      for (let i = 0; i < list.length; i += 40) await push(list.slice(i, i + 40));
+    } catch {
+      // Offline: keep local data.
+    }
+  }
+
+  function upsert(item: T) {
+    const next = { ...item, updatedAt: Date.now() };
+    const list = [...read()];
+    const index = list.findIndex((x) => x.id === next.id);
+    if (index >= 0) list[index] = next;
+    else list.push(next);
+    write(list);
+    void push([next]);
+    return next;
+  }
+
+  function remove(id: string) {
+    write(read().filter((x) => x.id !== id));
+    if (sessionCache.user) void fetch(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  function useItems() {
+    return useSyncExternalStore(subscribe, read, () => empty);
+  }
+
+  return { read, write, upsert, remove, sync, useItems };
 }
+
+export const profilesCollection = createCollection<Profile>(PROFILES_KEY, '/api/profiles', 'profiles');
 
 export function useProfiles() {
-  const profiles = useSyncExternalStore(subscribe, readProfiles, () => EMPTY);
+  const profiles = profilesCollection.useItems();
   const self = profiles.find((profile) => profile.relation === 'self') ?? null;
 
   const save = useCallback((profile: Profile) => {
-    const list = readProfiles();
-    const next = { ...profile, updatedAt: Date.now() };
-    let updated: Profile[];
-    if (next.relation === 'self') {
+    if (profile.relation === 'self') {
       // Only one "me": demote any previous self profile.
-      updated = list.map((item) =>
-        item.relation === 'self' && item.id !== next.id ? { ...item, relation: 'other' as const } : item,
-      );
-    } else {
-      updated = [...list];
+      for (const item of profilesCollection.read()) {
+        if (item.relation === 'self' && item.id !== profile.id) profilesCollection.upsert({ ...item, relation: 'other' });
+      }
     }
-    const index = updated.findIndex((item) => item.id === next.id);
-    if (index >= 0) updated[index] = next;
-    else updated.push(next);
-    writeProfiles(updated);
-    void pushToServer([next]);
-    return next;
+    return profilesCollection.upsert(profile);
   }, []);
 
-  const remove = useCallback((id: string) => {
-    writeProfiles(readProfiles().filter((item) => item.id !== id));
-    if (sessionCache.user) void fetch(`/api/profiles?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-  }, []);
+  const remove = useCallback((id: string) => profilesCollection.remove(id), []);
 
   return { profiles, self, save, remove };
+}
+
+/* ---------------- Records (readings + follow-up threads) ---------------- */
+
+export type { MingRecord } from '@/lib/records';
+import type { MingRecord } from '@/lib/records';
+
+export const recordsCollection = createCollection<MingRecord>('ming:records:v1', '/api/records', 'records');
+
+export function useRecords() {
+  return recordsCollection.useItems();
+}
+
+/** Kept for the account page: merges local profiles into a signed-in account. */
+export async function syncProfilesWithServer() {
+  await Promise.all([profilesCollection.sync(), recordsCollection.sync()]);
 }
 
 /* ---------------- Chart summaries ---------------- */

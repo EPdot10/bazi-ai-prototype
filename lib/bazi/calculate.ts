@@ -518,6 +518,25 @@ function adjustedClock(
   };
 }
 
+/** Solar instant after the apparent-solar-time correction, for other engines. */
+export function adjustedSolar(profile: BirthProfile) {
+  const { year, month, day } = parseDate(profile.birthDate);
+  const { hour, minute } = parseTime(profile.birthTime, profile.birthTimeConfidence);
+  const adjustmentMinutes = calculateApparentSolarAdjustment(
+    year,
+    month,
+    day,
+    profile.birthPlace.longitude,
+    profile.birthPlace.ianaTimeZone,
+  );
+  const adjusted = adjustedClock(year, month, day, hour, minute, adjustmentMinutes);
+  return {
+    solar: Solar.fromYmdHms(adjusted.year, adjusted.month, adjusted.day, adjusted.hour, adjusted.minute, 0),
+    adjustmentMinutes,
+    adjusted,
+  };
+}
+
 export function calculateBaziChart(profile: BirthProfile): BaziChartFacts {
   const { year, month, day } = parseDate(profile.birthDate);
   const { hour, minute } = parseTime(

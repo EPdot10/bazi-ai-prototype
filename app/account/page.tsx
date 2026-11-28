@@ -3,7 +3,7 @@
 import Link from '@/components/link';
 
 import { AppShell } from '@/components/app-shell';
-import { signOut, useLocale, useProfiles, useSession } from '@/lib/client/store';
+import { recordsCollection, signOut, useLocale, useProfiles, useSession } from '@/lib/client/store';
 
 export default function AccountPage() {
   const [locale] = useLocale();
@@ -15,6 +15,7 @@ export default function AccountPage() {
     if (!window.confirm(zh ? '删除账户会同时删除云端所有命盘，且无法恢复。确定吗？' : 'Deleting your account removes every chart stored in it. This cannot be undone. Continue?')) return;
     await fetch('/api/me', { method: 'DELETE' });
     for (const profile of profiles) remove(profile.id);
+    recordsCollection.write([]);
     await signOut();
     window.location.assign('/');
   }
@@ -22,6 +23,7 @@ export default function AccountPage() {
   function clearDevice() {
     if (!window.confirm(zh ? '清除这台设备上的所有命盘？' : 'Remove every chart from this device?')) return;
     for (const profile of profiles) remove(profile.id);
+    recordsCollection.write([]);
   }
 
   return (
@@ -58,7 +60,7 @@ export default function AccountPage() {
             {zh ? '你还没有登录，命盘只保存在这台设备上。' : 'You are not signed in. Your charts live on this device only.'}
           </p>
           <div className="flex flex-wrap gap-3">
-            {session.authEnabled ? <Link className="btn btn-seal" href="/login">{zh ? '登录' : 'Sign in'}</Link> : null}
+            {<Link className="btn btn-seal" href="/login">{zh ? '登录' : 'Sign in'}</Link>}
             {profiles.length ? (
               <button className="btn btn-ghost" onClick={clearDevice} type="button">{zh ? '清除本机命盘' : 'Clear this device'}</button>
             ) : null}

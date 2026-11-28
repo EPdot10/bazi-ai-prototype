@@ -2,9 +2,29 @@ import { envValue, getDb } from '@/lib/server/db';
 
 export const SESSION_COOKIE = 'ming_session';
 
-/** Sign-in needs an email provider (or dev links). Without it, the UI hides login. */
+/** Password accounts are always available; magic links need an email provider. */
 export function authEnabled() {
+  return true;
+}
+
+export function magicLinksEnabled() {
   return Boolean(envValue('RESEND_API_KEY')) || envValue('AUTH_DEV_LINKS') === 'true';
+}
+
+export function normaliseUsername(value: unknown) {
+  if (typeof value !== 'string') return null;
+  const name = value.trim();
+  return /^[A-Za-z0-9_\u4e00-\u9fa5]{2,24}$/.test(name) ? name : null;
+}
+
+/** Creates a session row and returns the raw token for the cookie. */
+export async function createSession(userId: string) {
+  const session = randomToken();
+  await getDb()
+    .prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)')
+    .bind(await sha256(session), userId, Date.now() + SESSION_DAYS * 86_400_000, Date.now())
+    .run();
+  return session;
 }
 const SESSION_DAYS = 60;
 const TOKEN_MINUTES = 20;
@@ -95,14 +115,14 @@ export async function currentUser(request: Request) {
   try {
     const row = await getDb()
       .prepare(
-        `SELECT users.id AS id, users.email AS email, sessions.expires_at AS expires_at
+        `SELECT users.id AS id, users.email AS email, users.username AS username, sessions.expires_at AS expires_at
          FROM sessions JOIN users ON users.id = sessions.user_id
          WHERE sessions.token_hash = ?`,
       )
       .bind(await sha256(session))
-      .first<{ id: string; email: string; expires_at: number }>();
+      .first<{ id: string; email: string; username: string | null; expires_at: number }>();
     if (!row || row.expires_at < Date.now()) return null;
-    return { id: row.id, email: row.email };
+    return { id: row.id, email: row.email, username: row.username ?? row.email.split('@')[0] };
   } catch {
     return null;
   }

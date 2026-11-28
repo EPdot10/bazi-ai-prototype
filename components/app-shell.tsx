@@ -2,19 +2,24 @@
 
 import Link from '@/components/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Heart, MessageCircle, Sparkles, Users } from 'lucide-react';
+import { History, Home, LayoutGrid, MessageCircle, UserRound } from 'lucide-react';
 import { useEffect } from 'react';
 
 import { Seal } from '@/components/art';
 import { type Locale, refreshSession, syncProfilesWithServer, useLocale, useSession } from '@/lib/client/store';
 
 const NAV = [
-  { href: '/today', en: 'Today', zh: '今日', icon: CalendarDays },
-  { href: '/me', en: 'My chart', zh: '我的命盘', icon: Sparkles },
-  { href: '/ask', en: 'Ask', zh: '问一问', icon: MessageCircle },
-  { href: '/match', en: 'Match', zh: '合盘', icon: Heart },
-  { href: '/people', en: 'People', zh: '亲友', icon: Users },
+  { href: '/', en: 'Home', zh: '首页', icon: Home, match: ['/', '/today'] },
+  { href: '/explore', en: 'Readings', zh: '测算', icon: LayoutGrid, match: ['/explore', '/bazi', '/match', '/question', '/day-masters', '/2027-fire-goat'] },
+  { href: '/ask', en: 'Ask', zh: '问', icon: MessageCircle, match: ['/ask'] },
+  { href: '/records', en: 'History', zh: '记录', icon: History, match: ['/records'] },
+  { href: '/me', en: 'Me', zh: '我的', icon: UserRound, match: ['/me', '/account', '/login', '/people'] },
 ];
+
+function isActive(pathname: string | null, match: string[]) {
+  if (!pathname) return false;
+  return match.some((m) => (m === '/' ? pathname === '/' : pathname === m || pathname.startsWith(`${m}/`)));
+}
 
 export function LocaleToggle({ locale, onChange }: { locale: Locale; onChange: (l: Locale) => void }) {
   return (
@@ -45,7 +50,7 @@ export function AppShell({ children, wide = false }: { children: React.ReactNode
   }, [zh]);
 
   useEffect(() => {
-    // After the magic-link redirect, merge local charts into the account.
+    // Merge local charts and records into the account whenever signed in.
     if (session.user) void syncProfilesWithServer();
   }, [session.user]);
 
@@ -69,7 +74,7 @@ export function AppShell({ children, wide = false }: { children: React.ReactNode
           </Link>
           <nav aria-label={zh ? '主导航' : 'Main'} className="hidden items-center gap-1 md:flex">
             {NAV.map((item) => {
-              const active = pathname?.startsWith(item.href);
+              const active = isActive(pathname, item.match);
               return (
                 <Link
                   aria-current={active ? 'page' : undefined}
@@ -85,19 +90,19 @@ export function AppShell({ children, wide = false }: { children: React.ReactNode
           <div className="flex items-center gap-2.5">
             <LocaleToggle locale={locale} onChange={setLocale} />
             {session.user ? (
-              <Link className="hidden text-sm font-medium text-[#1f2a44]/75 hover:text-[#1f2a44] sm:block" href="/account">
-                {zh ? '账户' : 'Account'}
+              <Link className="hidden max-w-[8rem] truncate text-sm font-medium text-[#1f2a44]/75 hover:text-[#1f2a44] sm:block" href="/me">
+                {session.user.username}
               </Link>
-            ) : session.authEnabled ? (
+            ) : (
               <Link className="text-sm font-medium text-[#1f2a44]/75 hover:text-[#1f2a44]" href="/login">
                 {zh ? '登录' : 'Sign in'}
               </Link>
-            ) : null}
+            )}
           </div>
         </div>
       </header>
 
-      <main className={`mx-auto w-full flex-1 px-5 pb-28 pt-8 sm:px-8 md:pb-16 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}>{children}</main>
+      <main className={`mx-auto w-full min-w-0 flex-1 overflow-x-clip px-5 pb-28 pt-8 sm:px-8 md:pb-16 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}>{children}</main>
 
       <SiteFooter zh={zh} />
 
@@ -107,7 +112,7 @@ export function AppShell({ children, wide = false }: { children: React.ReactNode
       >
         <ul className="grid grid-cols-5">
           {NAV.map((item) => {
-            const active = pathname?.startsWith(item.href);
+            const active = isActive(pathname, item.match);
             const Icon = item.icon;
             const center = item.href === '/ask';
             return (

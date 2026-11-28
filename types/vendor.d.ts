@@ -5,6 +5,36 @@ declare module 'lunar-javascript' {
     getDay(): string;
     getTime(): string;
     getDayGan(): string;
+    getYearNaYin(): string;
+    getMonthNaYin(): string;
+    getDayNaYin(): string;
+    getTimeNaYin(): string;
+    getYearDiShi(): string;
+    getMonthDiShi(): string;
+    getDayDiShi(): string;
+    getTimeDiShi(): string;
+    getYearHideGan(): string[];
+    getMonthHideGan(): string[];
+    getDayHideGan(): string[];
+    getTimeHideGan(): string[];
+    getDayXunKong(): string;
+    getMingGong(): string;
+    getTaiYuan(): string;
+    getYun(gender: number): Yun;
+  }
+
+  interface DaYun {
+    getGanZhi(): string;
+    getStartAge(): number;
+    getStartYear(): number;
+    getEndYear(): number;
+  }
+
+  interface Yun {
+    getStartYear(): number;
+    getStartMonth(): number;
+    getStartDay(): number;
+    getDaYun(): DaYun[];
   }
 
   interface JieQi {

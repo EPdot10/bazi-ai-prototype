@@ -7,11 +7,18 @@ import { AppShell } from '@/components/app-shell';
 import { InkMountains, Seal, StemRing, YearSeal } from '@/components/art';
 import { CardActions, DayMasterCard } from '@/components/day-master-card';
 import { ProfileForm } from '@/components/profile-form';
-import { fetchChart, useLocale, useProfiles } from '@/lib/client/store';
+import { fetchChart, todayIso, useChart, useLocale, useProfiles, useRecords, useSession } from '@/lib/client/store';
+import { ChevronRight, MessageCircle } from 'lucide-react';
+import { useEffect } from 'react';
 import { DAY_MASTERS, ELEMENT_META } from '@/lib/content/day-masters';
 import type { ChartSummary, Profile } from '@/lib/profile';
 
-export default function Landing() {
+export default function HomePage() {
+  const { self } = useProfiles();
+  return self ? <Dashboard /> : <Landing />;
+}
+
+function Landing() {
   const [locale] = useLocale();
   const zh = locale === 'zh';
   const { self, save } = useProfiles();
@@ -27,7 +34,7 @@ export default function Landing() {
   function keep() {
     if (!result) return;
     save({ ...result.profile, relation: 'self', id: self?.id ?? result.profile.id });
-    window.location.assign('/me');
+    window.location.assign('/bazi');
   }
 
   return (
@@ -282,12 +289,145 @@ function DayMasterSummary({ chart, locale, onKeep }: { chart: ChartSummary; loca
       <div className="mt-8 rounded-2xl border border-[#c2402f]/30 bg-[#c2402f]/6 p-5">
         <p className="font-semibold text-[#1f2a44]">{zh ? '这只是开始' : 'This is only the first layer'}</p>
         <p className="mt-1 text-[#1f2a44]/75">
-          {zh ? '保存后可以看每日简报、完整的人生详解，也能和别人合盘。' : 'Save it to unlock your daily brief, the full life reading and compatibility with the people you care about.'}
+          {zh ? '保存后可以看完整八字排盘（十神、神煞、大运）、AI 逐条推理和追问。' : 'Save it to see the full chart (ten gods, symbolic stars, luck pillars), an AI reading that shows its working, and follow-up questions.'}
         </p>
         <button className="btn btn-seal mt-4" onClick={onKeep} type="button">
-          {zh ? '保存并打开我的命盘' : 'Save and open my chart'}
+          {zh ? '保存并查看完整八字' : 'Save and open my full chart'}
         </button>
       </div>
     </div>
+  );
+}
+
+interface TodayBrief {
+  almanac: { dayPillar: string; good: string[]; avoid: string[]; dayElement: 'wood' | 'fire' | 'earth' | 'metal' | 'water' };
+  personal: null | { theme: string; focus: string; watch: string; tenGod: string };
+}
+
+function Dashboard() {
+  const [locale] = useLocale();
+  const zh = locale === 'zh';
+  const { self } = useProfiles();
+  const { chart } = useChart(self);
+  const records = useRecords();
+  const session = useSession();
+  const [today, setToday] = useState<TodayBrief | null>(null);
+
+  useEffect(() => {
+    if (!chart) return;
+    let cancelled = false;
+    fetch('/api/today', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: todayIso(), dayMaster: chart.dayMaster, dayBranch: chart.pillars.day[1], locale }),
+    })
+      .then((r) => r.json() as Promise<{ today?: TodayBrief }>)
+      .then((b) => !cancelled && b.today && setToday(b.today))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [chart, locale]);
+
+  if (!self) return null;
+  const baziRecord = records.find((r) => r.module === 'bazi' && r.profileId === self.id);
+  const lastThread = records
+    .flatMap((r) => r.threads.filter((t) => t.messages.length).map((t) => ({ r, t })))
+    .sort((a, b) => b.t.updatedAt - a.t.updatedAt)[0];
+  const dateLabel = new Intl.DateTimeFormat(zh ? 'zh-CN' : 'en-AU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+
+  return (
+    <AppShell wide>
+      <p className="text-[#1f2a44]/60">{dateLabel}</p>
+      <h1 className="mt-1 font-serif text-4xl font-semibold text-[#1f2a44] sm:text-5xl">
+        {zh ? `你好，${session.user?.username ?? self.name}` : `Hello, ${session.user?.username ?? self.name}`}
+      </h1>
+
+      <section className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+        <Link className="group relative overflow-hidden rounded-[1.75rem] bg-[#1f2a44] p-6 text-[#f6f8f2]" href="/today">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm text-[#e7c98d]">{zh ? '今日' : 'Today'}</p>
+              <p className="mt-1 font-serif text-3xl leading-tight font-semibold">{today?.personal?.theme ?? (zh ? '今日运势' : 'Your day')}</p>
+              {today?.personal ? <p className="mt-3 leading-7 text-white/80">{today.personal.focus}</p> : <div className="mt-3 h-12 animate-pulse rounded-lg bg-white/10" />}
+              {today ? (
+                <p className="mt-3 text-sm text-white/60">
+                  <span className="font-han">宜</span> {today.almanac.good.slice(0, 3).join(zh ? '、' : ', ') || '—'}
+                  <span className="font-han ml-3">忌</span> {today.almanac.avoid.slice(0, 3).join(zh ? '、' : ', ') || '—'}
+                </p>
+              ) : null}
+            </div>
+            {today ? (
+              <span className="font-han grid size-20 shrink-0 place-items-center rounded-2xl text-3xl leading-9 font-bold" style={{ background: ELEMENT_META[today.almanac.dayElement].color }}>
+                <span className="text-center">{today.almanac.dayPillar[0]}<br />{today.almanac.dayPillar[1]}</span>
+              </span>
+            ) : null}
+          </div>
+          <span className="mt-4 inline-flex items-center gap-1 text-sm text-[#e7c98d]">{zh ? '查看完整今日' : 'See the full day'}<ChevronRight aria-hidden className="size-4" /></span>
+        </Link>
+
+        {lastThread ? (
+          <Link className="sheet flex flex-col justify-between p-6 hover:border-[#1f2a44]/30" href={lastThread.r.module === 'bazi' ? `/bazi?p=${encodeURIComponent(lastThread.r.profileId ?? '')}` : `/ask?r=${lastThread.r.id}`}>
+            <div>
+              <p className="flex items-center gap-2 text-sm text-[#c2402f]"><MessageCircle aria-hidden className="size-4" />{zh ? '继续上次的追问' : 'Continue where you left off'}</p>
+              <p className="mt-2 font-serif text-xl font-semibold text-[#1f2a44]">{lastThread.t.anchor.label}</p>
+              <p className="mt-1 line-clamp-2 text-sm text-[#1f2a44]/65">{lastThread.t.messages.filter((m) => m.role === 'user').slice(-1)[0]?.text}</p>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#1f2a44]">{zh ? '打开' : 'Open'}<ChevronRight aria-hidden className="size-4" /></span>
+          </Link>
+        ) : (
+          <Link className="sheet flex flex-col justify-between p-6 hover:border-[#1f2a44]/30" href="/bazi">
+            <div>
+              <p className="text-sm text-[#c2402f]">{zh ? '下一步' : 'Next step'}</p>
+              <p className="mt-2 font-serif text-xl font-semibold text-[#1f2a44]">
+                {baziRecord?.bazi?.reading ? (zh ? '就你的八字解读追问一个问题' : 'Ask a follow-up on your reading') : zh ? '生成你的八字解读' : 'Write your BaZi reading'}
+              </p>
+              <p className="mt-1 text-sm text-[#1f2a44]/65">{zh ? '完整排盘、十神神煞可点、AI 逐条推理。' : 'Full chart, tappable terms, reasoning you can check.'}</p>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#1f2a44]">{zh ? '去八字' : 'Open BaZi'}<ChevronRight aria-hidden className="size-4" /></span>
+          </Link>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-serif text-2xl font-semibold text-[#1f2a44]">{zh ? '测算' : 'Readings'}</h2>
+          <Link className="text-sm text-[#1f2a44]/65 hover:text-[#1f2a44]" href="/explore">{zh ? '全部' : 'All'}</Link>
+        </div>
+        <ul className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:px-0">
+          {[
+            { g: '八', c: '#c2402f', en: 'BaZi', zh: '八字', href: '/bazi' },
+            { g: '缘', c: '#a0577a', en: 'Love', zh: '恋爱', href: '/match' },
+            { g: '卦', c: '#1f2a44', en: 'Six Yao', zh: '六爻', href: '/question' },
+            { g: '紫', c: '#5b4a8a', en: 'Zi Wei', zh: '紫微', href: '/explore' },
+            { g: '肖', c: '#a0762f', en: 'Zodiac', zh: '生肖', href: '/explore' },
+            { g: '寻', c: '#3f6b4b', en: 'Find', zh: '寻物', href: '/explore' },
+          ].map((m) => (
+            <li className="shrink-0" key={m.g}>
+              <Link className="flex w-20 flex-col items-center gap-2 sm:w-auto" href={m.href}>
+                <span className="font-han grid size-16 place-items-center rounded-2xl text-3xl font-bold text-[#f6f8f2]" style={{ background: m.c }}>{m.g}</span>
+                <span className="text-sm text-[#1f2a44]/80">{zh ? m.zh : m.en}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {chart ? (
+        <section className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,20rem)_1fr]">
+          <DayMasterCard compact locale={locale} name={self.name} stem={chart.dayMaster} />
+          <div className="sheet p-6">
+            <p className="text-sm text-[#1f2a44]/60">{zh ? '你的四柱' : 'Your four pillars'}</p>
+            <p className="font-han mt-1 text-3xl tracking-wider text-[#1f2a44]" lang="zh">
+              {[chart.pillars.year, chart.pillars.month, chart.pillars.day, chart.pillars.hour].filter(Boolean).join(' ')}
+            </p>
+            <p className="mt-3 leading-7 text-[#1f2a44]/75">
+              {zh ? '在八字板块里，每个字都能点开看意思，AI 会把结论和依据一条条摆出来。' : 'In the BaZi module every character can be tapped, and the AI lays out each conclusion with its evidence.'}
+            </p>
+            <Link className="btn btn-seal mt-5" href="/bazi">{zh ? '打开完整八字' : 'Open my full chart'}</Link>
+          </div>
+        </section>
+      ) : null}
+    </AppShell>
   );
 }
