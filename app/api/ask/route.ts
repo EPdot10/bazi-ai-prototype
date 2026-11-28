@@ -4,9 +4,31 @@ import type { StructuredAnswer } from '@/lib/records';
 import { jsonWithRequestId, readJsonBody, requestId, rateLimitsEnabled, withinRateLimit } from '@/lib/request-guard';
 import { crisisMessage, needsCrisisSupport } from '@/lib/safety';
 import { baziFacts, REASONING_RULES } from '@/lib/server/bazi-context';
+import { findFacts, findInputValid, liuyaoFacts, liuyaoInputValid, loveFacts, zodiacFacts, ziweiChartFor } from '@/lib/server/modules';
 import { consumeFollowUp, refundFollowUp } from '@/lib/server/usage';
+import { ziweiFacts } from '@/lib/ziwei/full';
+import type { ModuleInput } from '@/lib/records';
+import type { Profile } from '@/lib/profile';
 
-const SYSTEM = (locale: 'en' | 'zh') => `You are MING's chart guide: a warm, plain-spoken BaZi practitioner for people who may not read Chinese. You answer follow-up questions using (1) server-calculated chart facts for one or two people, (2) "memory": summaries of this user's earlier readings, their feedback on past-year checks, and earlier questions and answers, and (3) the anchor: the part of a reading the user is asking about, if any.
+/** Extra facts for follow-ups inside a module, recomputed on the server from the saved input. */
+function moduleContext(module: string | undefined, input: ModuleInput, profiles: Profile[]) {
+  try {
+    if (module === 'liuyao' && liuyaoInputValid(input)) return { sixYaoCast: liuyaoFacts(input) };
+    if (module === 'find' && findInputValid(input)) return { xiaoLiuRen: findFacts(input) };
+    if (!profiles[0]) return null;
+    if (module === 'zodiac') return { zodiac: zodiacFacts(profiles[0]) };
+    if (module === 'ziwei' || module === 'synthesis') {
+      const chart = ziweiChartFor(profiles[0]);
+      return chart ? { ziwei: ziweiFacts(chart), ...(module === 'synthesis' ? { zodiac: zodiacFacts(profiles[0]) } : {}) } : null;
+    }
+    if (module === 'love') return { love: loveFacts(profiles[0], profiles[1] ?? null, input.relationship ?? 'romantic') };
+  } catch (error) {
+    console.error('module context failed', error);
+  }
+  return null;
+}
+
+const SYSTEM = (locale: 'en' | 'zh') => `You are MING's chart guide: a warm, plain-spoken BaZi practitioner for people who may not read Chinese. You also read Zi Wei Dou Shu, the Chinese zodiac, Six Yao hexagrams and Xiao Liu Ren when the "module" facts include them. You answer follow-up questions using (0) "module": facts for the module this conversation belongs to (a hexagram, a Xiao Liu Ren cast, a Zi Wei chart, zodiac or relationship facts) when present, (1) server-calculated BaZi facts for one or two people, (2) "memory": summaries of this user's earlier readings, their feedback on past-year checks, and earlier questions and answers, and (3) the anchor: the part of a reading the user is asking about, if any.
 
 Use memory actively: connect the answer to what the user already saw or asked, note where several sources agree ("多方印证") and where they differ. If the user rated a past-year check as a miss, weigh that clue less.
 
@@ -46,6 +68,7 @@ export async function POST(request: Request) {
       history?: Array<{ role?: string; content?: string }>;
       memory?: unknown;
       anchor?: { kind?: string; label?: string; context?: string };
+      context?: { module?: string; input?: ModuleInput };
     }>(request, 48_000);
     const locale = body.locale === 'zh' ? 'zh' : 'en';
     const question = String(body.question ?? '').trim().slice(0, 600);
@@ -55,7 +78,9 @@ export async function POST(request: Request) {
       return jsonWithRequestId({ reply }, id);
     }
     const profiles = (body.profiles ?? []).slice(0, 2).map(parseProfile).filter((p) => p !== null);
-    if (!profiles.length) return jsonWithRequestId({ error: 'Choose whose chart to ask about.' }, id, 400);
+    const contextModule = body.context?.module;
+    const extra = moduleContext(contextModule, body.context?.input ?? {}, profiles);
+    if (!profiles.length && !extra) return jsonWithRequestId({ error: 'Choose whose chart to ask about.' }, id, 400);
     const quota = await consumeFollowUp(request);
     charged = quota.allowed;
     if (!quota.allowed) return jsonWithRequestId({ error: 'quota', quota }, id, 429);
@@ -73,6 +98,7 @@ export async function POST(request: Request) {
         anchor: body.anchor
           ? { kind: String(body.anchor.kind ?? '').slice(0, 20), label: String(body.anchor.label ?? '').slice(0, 120), context: String(body.anchor.context ?? '').slice(0, 1_500) }
           : null,
+        module: extra ? { name: contextModule, facts: extra } : null,
         charts: profiles.map((p) => baziFacts(p)),
         memory: JSON.stringify(body.memory ?? []).slice(0, 12_000),
       },

@@ -1,9 +1,12 @@
+import { MORE_GLOSSARY } from '@/lib/content/glossary-more';
+
 // Original bilingual glossary for BaZi terms. Shown when a user taps a term.
 export interface GlossaryEntry {
   key: string;
-  group: 'god' | 'stage' | 'star' | 'concept';
+  group: 'god' | 'stage' | 'star' | 'concept' | 'ziwei' | 'palace' | 'liuyao' | 'zodiac' | 'find';
   en: { name: string; short: string; body: string };
   zh: { short: string; body: string };
+  aliases?: string[];
 }
 
 const g = (
@@ -46,7 +49,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   g('天乙贵人', 'star', 'Heavenly Noble', 'The most important helper star: support appears when needed.', 'Traditionally the strongest benefactor star. It suggests that help, mentors or lucky timing tend to arrive at difficult moments.', '最重要的贵人星：关键时刻有人相助。', '传统上最有力的贵人星，代表困难时常有人帮忙、遇到贵人或时机凑巧。'),
   g('天德贵人', 'star', 'Heavenly Virtue', 'Protective virtue: problems tend to soften.', 'A protective star linked with kindness and moral credit. Difficulties are said to resolve more gently.', '天德护佑：逢凶易化。', '与仁厚和德行相关的护佑之星，传说遇到困难时较容易化解。'),
   g('月德贵人', 'star', 'Monthly Virtue', 'Gentle protection and goodwill from others.', 'Similar to Heavenly Virtue: a calm, kind disposition that tends to attract goodwill.', '月德护佑：心性温和，人缘好。', '与天德相近，性情温厚，容易得到他人善意。'),
-  g('文昌', 'star', 'Literary Star', 'Intelligence, study and writing.', 'Associated with learning, exams, writing and clear thinking.', '聪明、好学、文采。', '与学业、考试、写作和清晰的思维相关。'),
+  g('文昌', 'star', 'Literary Star', 'Intelligence, study, writing and credentials.', 'In BaZi, Wen Chang is a symbolic star linked with quick learning and writing. In Zi Wei Dou Shu it is a supporting star for exams, documents, refinement and reputation. A 化忌 on it warns about paperwork mistakes.', '聪明、学业、文书、功名。', '八字里的文昌是神煞，主聪明好学、文笔好。紫微斗数里的文昌是辅星，主考试、文书、气质与名声；文昌化忌时要注意文书差错。'),
   g('禄神', 'star', 'Prosperity Star', 'A steady livelihood and self-reliance.', 'The Day Master’s own “salary” position: earning by one’s own ability.', '衣食之禄，自食其力。', '日主的「俸禄」位置，代表靠自己的能力谋生。'),
   g('羊刃', 'star', 'Goat Blade', 'Fierce strength: courage that needs direction.', 'An intensely strong position for yang Day Masters. Bravery and drive, and a tendency to be forceful or impulsive.', '刚烈之气：勇敢但需要引导。', '阳干日主的极旺之位，勇猛有冲劲，也容易强硬冲动。'),
   g('桃花', 'star', 'Peach Blossom', 'Charm and attraction: popularity and romance.', 'Also called Xian Chi. Linked with charisma, aesthetics and romantic opportunities.', '魅力与吸引力：人缘、恋爱。', '又称咸池，与个人魅力、审美和恋爱机会相关。'),
@@ -64,10 +67,22 @@ export const GLOSSARY: GlossaryEntry[] = [
   g('空亡', 'concept', 'Void (Kong Wang)', 'Branches that are “empty” in this chart.', 'Two branches are void based on the day pillar. A pillar sitting in void is said to deliver less than it promises, or to deliver later.', '本盘里「落空」的地支。', '根据日柱推出两个空亡地支。落在空亡的柱，传说其作用较弱或延迟。'),
   g('大运', 'concept', 'Luck Pillars', 'Ten-year phases that shape each decade.', 'Luck pillars change every ten years from a calculated starting age. They describe the backdrop of each decade.', '每十年一换的大环境。', '从起运年龄开始，每十年换一步大运，描述每个十年的大背景。'),
   g('流年', 'concept', 'Annual Pillar', 'The pillar of a particular year and how it meets your chart.', 'Each year has its own stem and branch. Its relation to your Day Master shows the year’s main theme.', '每一年的干支，与命盘的互动。', '每一年都有自己的干支，与日主的关系代表这一年的主题。'),
-  g('命宫', 'concept', 'Life Palace', 'A derived position for life direction and temperament.', 'Calculated from birth month and hour. Read as a supplementary clue to temperament.', '由月时推出，辅助看性情与方向。', '由出生月和时辰推出，作为看性情的辅助线索。'),
+  g('命宫', 'concept', 'Life Palace', 'The palace of the self: in Zi Wei it is the core of the chart; in BaZi a supporting clue.', 'In Zi Wei Dou Shu the Life Palace is the first and most important of the twelve palaces: its stars describe temperament, talents and the overall direction of life. In BaZi, the life palace is a derived pillar from the birth month and hour, used as a supplementary clue.', '代表自己的宫位：紫微斗数的核心，八字的辅助线索。', '在紫微斗数里，命宫是十二宫之首，宫内星曜描述性格、天赋和人生大方向。在八字里，命宫由出生月和时辰推出，作为看性情的辅助线索。'),
   g('胎元', 'concept', 'Conception Pillar', 'A derived pillar for the months before birth.', 'A supplementary pillar used by some schools to refine a reading.', '推算受孕时期的辅助一柱。', '部分流派用来补充判断的一柱。'),
 ];
 
-export function glossaryEntry(key: string) {
-  return GLOSSARY.find((entry) => entry.key === key);
+const ALL = [...GLOSSARY, ...MORE_GLOSSARY];
+
+export type GlossaryGroup = GlossaryEntry['group'];
+
+/** Looks a term up; `prefer` picks the module's meaning when a term exists in several systems (e.g. 七杀). */
+export function glossaryEntry(key: string, prefer?: GlossaryGroup[]) {
+  const clean = key.trim();
+  const hits = ALL.filter((entry) => entry.key === clean);
+  const pool = hits.length ? hits : ALL.filter((entry) => entry.aliases?.includes(clean));
+  if (prefer?.length) {
+    const preferred = pool.find((entry) => prefer.includes(entry.group));
+    if (preferred) return preferred;
+  }
+  return pool[0];
 }

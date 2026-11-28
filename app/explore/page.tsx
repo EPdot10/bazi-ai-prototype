@@ -18,11 +18,11 @@ type Module = {
 
 const MODULES: Module[] = [
   { key: 'bazi', glyph: '八', color: '#c2402f', href: '/bazi', status: 'live', en: { name: 'BaZi', desc: 'Full Four Pillars chart: ten gods, symbolic stars, luck pillars, AI reasoning and follow-ups.' }, zh: { name: '八字', desc: '完整四柱排盘：十神、神煞、大运流年，AI 逐条推理，可追问。' } },
-  { key: 'love', glyph: '缘', color: '#a0577a', href: '/match', status: 'beta', en: { name: 'Love & match', desc: 'Compare two charts or send an invite link. Full romance reading coming next.' }, zh: { name: '恋爱关系', desc: '两人合盘，或发邀请让对方自己填。完整感情解读即将上线。' } },
-  { key: 'liuyao', glyph: '卦', color: '#1f2a44', href: '/question', status: 'beta', en: { name: 'Six Yao', desc: 'Cast a hexagram for one specific question. Moving to the new design soon.' }, zh: { name: '六爻', desc: '针对一件具体的事起卦。界面即将升级到新版。' } },
-  { key: 'ziwei', glyph: '紫', color: '#5b4a8a', status: 'soon', en: { name: 'Zi Wei Dou Shu', desc: 'Twelve palaces, stars and transformations, cross-checked with your BaZi.' }, zh: { name: '紫微斗数', desc: '十二宫、星曜、四化，与八字互相印证。' } },
-  { key: 'zodiac', glyph: '肖', color: '#a0762f', status: 'soon', en: { name: 'Chinese zodiac', desc: 'Your animal and element, friendly and clashing signs, and 2027 Tai Sui.' }, zh: { name: '生肖', desc: '属相与五行、相合相冲、2027 太岁关系。' } },
-  { key: 'find', glyph: '寻', color: '#3f6b4b', status: 'soon', en: { name: 'Find a lost item', desc: 'Xiao Liu Ren timing method with practical search suggestions.' }, zh: { name: '寻物', desc: '小六壬起课，结合找寻方向给出建议。' } },
+  { key: 'love', glyph: '缘', color: '#a0577a', href: '/love', status: 'live', en: { name: 'Love', desc: 'Your love pattern, or a full reading with a partner: spouse palaces, peach blossom, timing.' }, zh: { name: '恋爱关系', desc: '单看自己的感情模式，或和对方合盘：夫妻宫、桃花、红鸾、感情时机。' } },
+  { key: 'liuyao', glyph: '卦', color: '#1f2a44', href: '/liuyao', status: 'live', en: { name: 'Six Yao', desc: 'Toss three coins six times for one specific question. Full Na Jia chart, step-by-step reading.' }, zh: { name: '六爻', desc: '一事一占，三枚铜钱摇六次。纳甲排盘，取用神逐步解卦。' } },
+  { key: 'ziwei', glyph: '紫', color: '#5b4a8a', href: '/ziwei', status: 'live', en: { name: 'Zi Wei Dou Shu', desc: 'Twelve palaces, stars and transformations, cross-checked with your BaZi.' }, zh: { name: '紫微斗数', desc: '十二宫、星曜、四化，与八字互相印证。' } },
+  { key: 'zodiac', glyph: '肖', color: '#a0762f', href: '/zodiac', status: 'live', en: { name: 'Chinese zodiac', desc: 'Your animal and element, the four animals in your chart, best and clashing signs, Tai Sui years.' }, zh: { name: '生肖', desc: '属相与五行、命盘里的四个生肖、相合相冲、流年太岁。' } },
+  { key: 'find', glyph: '寻', color: '#3f6b4b', href: '/find', status: 'live', en: { name: 'Find a lost item', desc: 'Xiao Liu Ren timing method with practical search suggestions.' }, zh: { name: '寻物', desc: '小六壬起课，结合找寻方向给出建议。' } },
 ];
 
 export default function ExplorePage() {
@@ -34,7 +34,15 @@ export default function ExplorePage() {
       <p className="mt-2 max-w-2xl text-[#1f2a44]/70">
         {zh ? '每个板块都基于同一份档案。做得越多，AI 回答你的问题时能参考的就越多。' : 'Every reading uses the same profile. The more you explore, the more the guide can draw on when it answers.'}
       </p>
-      <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Link className="mt-6 flex items-center gap-4 rounded-[1.75rem] bg-[#1f2a44] p-5 text-[#f6f8f2]" href="/synthesis">
+        <span className="font-han grid size-14 shrink-0 place-items-center rounded-2xl bg-[#b08d4a] text-3xl font-bold" lang="zh">综</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-serif text-xl font-semibold">{zh ? '综合分析：多方印证' : 'Synthesis: where the systems agree'}</span>
+          <span className="mt-1 block text-sm leading-6 text-white/70">{zh ? '把八字、紫微、生肖和你做过的解读、打分放在一起，找出几个体系都指向的结论。' : 'Puts BaZi, Zi Wei, zodiac and your saved readings and ratings side by side to find what several systems agree on.'}</span>
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-white/50" />
+      </Link>
+      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {MODULES.map((m) => {
           const inner = (
             <>

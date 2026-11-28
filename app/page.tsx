@@ -11,6 +11,7 @@ import { fetchChart, todayIso, useChart, useLocale, useProfiles, useRecords, use
 import { ChevronRight, MessageCircle } from 'lucide-react';
 import { useEffect } from 'react';
 import { DAY_MASTERS, ELEMENT_META } from '@/lib/content/day-masters';
+import { recordHref } from '@/lib/records';
 import type { ChartSummary, Profile } from '@/lib/profile';
 
 export default function HomePage() {
@@ -367,7 +368,7 @@ function Dashboard() {
         </Link>
 
         {lastThread ? (
-          <Link className="sheet flex flex-col justify-between p-6 hover:border-[#1f2a44]/30" href={lastThread.r.module === 'bazi' ? `/bazi?p=${encodeURIComponent(lastThread.r.profileId ?? '')}` : `/ask?r=${lastThread.r.id}`}>
+          <Link className="sheet flex flex-col justify-between p-6 hover:border-[#1f2a44]/30" href={recordHref(lastThread.r)}>
             <div>
               <p className="flex items-center gap-2 text-sm text-[#c2402f]"><MessageCircle aria-hidden className="size-4" />{zh ? '继续上次的追问' : 'Continue where you left off'}</p>
               <p className="mt-2 font-serif text-xl font-semibold text-[#1f2a44]">{lastThread.t.anchor.label}</p>
@@ -397,11 +398,11 @@ function Dashboard() {
         <ul className="no-scrollbar -mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:px-0">
           {[
             { g: '八', c: '#c2402f', en: 'BaZi', zh: '八字', href: '/bazi' },
-            { g: '缘', c: '#a0577a', en: 'Love', zh: '恋爱', href: '/match' },
-            { g: '卦', c: '#1f2a44', en: 'Six Yao', zh: '六爻', href: '/question' },
-            { g: '紫', c: '#5b4a8a', en: 'Zi Wei', zh: '紫微', href: '/explore' },
-            { g: '肖', c: '#a0762f', en: 'Zodiac', zh: '生肖', href: '/explore' },
-            { g: '寻', c: '#3f6b4b', en: 'Find', zh: '寻物', href: '/explore' },
+            { g: '缘', c: '#a0577a', en: 'Love', zh: '恋爱', href: '/love' },
+            { g: '卦', c: '#1f2a44', en: 'Six Yao', zh: '六爻', href: '/liuyao' },
+            { g: '紫', c: '#5b4a8a', en: 'Zi Wei', zh: '紫微', href: '/ziwei' },
+            { g: '肖', c: '#a0762f', en: 'Zodiac', zh: '生肖', href: '/zodiac' },
+            { g: '寻', c: '#3f6b4b', en: 'Find', zh: '寻物', href: '/find' },
           ].map((m) => (
             <li className="shrink-0" key={m.g}>
               <Link className="flex w-20 flex-col items-center gap-2 sm:w-auto" href={m.href}>

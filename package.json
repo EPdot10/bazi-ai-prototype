@@ -11,7 +11,7 @@
     "start": "wrangler dev --config dist/server/wrangler.json",
     "deploy:ci": "wrangler d1 migrations apply FEEDBACK_DB --remote --config dist/server/wrangler.json && wrangler deploy --config dist/server/wrangler.json --keep-vars",
     "lint": "oxlint",
-    "test:unit": "node --experimental-strip-types --test tests/deepseek.test.mjs tests/iching.test.mjs tests/turnstile.test.mjs tests/ziwei.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/deepseek.test.mjs tests/iching.test.mjs tests/turnstile.test.mjs tests/ziwei.test.mjs tests/divination.test.mjs",
     "format": "oxfmt"
   },
   "dependencies": {

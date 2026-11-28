@@ -1,10 +1,17 @@
 'use client';
 
-import { glossaryEntry } from '@/lib/content/glossary';
+import { createContext, useContext } from 'react';
+
+import { glossaryEntry, type GlossaryGroup } from '@/lib/content/glossary';
 import type { ReasoningStep, StructuredAnswer } from '@/lib/records';
 
+/** Which system's meaning a tapped term should prefer on this page. */
+export const GlossaryScope = createContext<GlossaryGroup[] | undefined>(undefined);
+export const useGlossaryScope = () => useContext(GlossaryScope);
+
 export function TermChip({ term, onTerm, tone = 'light' }: { term: string; onTerm?: (term: string) => void; tone?: 'light' | 'dark' }) {
-  const known = Boolean(glossaryEntry(term));
+  const scope = useGlossaryScope();
+  const known = Boolean(glossaryEntry(term, scope));
   if (!onTerm || !known) {
     return <span className={`font-han rounded-md px-1.5 py-0.5 text-sm ${tone === 'dark' ? 'bg-white/12' : 'bg-[#1f2a44]/6'}`}>{term}</span>;
   }

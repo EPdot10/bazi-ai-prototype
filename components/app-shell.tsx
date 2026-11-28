@@ -10,7 +10,7 @@ import { type Locale, refreshSession, syncProfilesWithServer, useLocale, useSess
 
 const NAV = [
   { href: '/', en: 'Home', zh: '首页', icon: Home, match: ['/', '/today'] },
-  { href: '/explore', en: 'Readings', zh: '测算', icon: LayoutGrid, match: ['/explore', '/bazi', '/match', '/question', '/day-masters', '/2027-fire-goat'] },
+  { href: '/explore', en: 'Readings', zh: '测算', icon: LayoutGrid, match: ['/explore', '/bazi', '/match', '/question', '/day-masters', '/2027-fire-goat', '/zodiac', '/ziwei', '/love', '/liuyao', '/find', '/synthesis'] },
   { href: '/ask', en: 'Ask', zh: '问', icon: MessageCircle, match: ['/ask'] },
   { href: '/records', en: 'History', zh: '记录', icon: History, match: ['/records'] },
   { href: '/me', en: 'Me', zh: '我的', icon: UserRound, match: ['/me', '/account', '/login', '/people'] },

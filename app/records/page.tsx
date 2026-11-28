@@ -5,12 +5,7 @@ import { ChevronRight, MessageCircle } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import Link from '@/components/link';
 import { useLocale, useProfiles, useRecords, useSession } from '@/lib/client/store';
-
-const MODULE_LABEL: Record<string, { en: string; zh: string; glyph: string; color: string }> = {
-  bazi: { en: 'BaZi', zh: '八字', glyph: '八', color: '#c2402f' },
-  ask: { en: 'Ask', zh: '问', glyph: '问', color: '#1f2a44' },
-  match: { en: 'Match', zh: '合盘', glyph: '缘', color: '#a0577a' },
-};
+import { MODULE_META, readingOf, recordHref } from '@/lib/records';
 
 export default function RecordsPage() {
   const [locale] = useLocale();
@@ -41,13 +36,13 @@ export default function RecordsPage() {
       ) : (
         <ul className="mt-8 space-y-3">
           {list.map((r) => {
-            const meta = MODULE_LABEL[r.module] ?? { en: r.module, zh: r.module, glyph: '·', color: '#1f2a44' };
+            const meta = MODULE_META[r.module] ?? { en: r.module, zh: r.module, glyph: '·', color: '#1f2a44' };
             const person = profiles.find((p) => p.id === r.profileId);
             const threads = r.threads.filter((t) => t.messages.length);
             const lastQuestion = threads
               .flatMap((t) => t.messages.filter((m) => m.role === 'user'))
               .sort((a, b) => b.at - a.at)[0]?.text;
-            const href = r.module === 'bazi' ? `/bazi?p=${encodeURIComponent(r.profileId ?? '')}` : `/ask?r=${encodeURIComponent(r.id)}`;
+            const href = recordHref(r);
             return (
               <li key={r.id}>
                 <Link className="sheet flex items-center gap-4 p-4 hover:border-[#1f2a44]/30" href={href}>
@@ -56,7 +51,7 @@ export default function RecordsPage() {
                     <span className="block truncate font-semibold text-[#1f2a44]">{r.title || (zh ? meta.zh : meta.en)}</span>
                     <span className="block truncate text-sm text-[#1f2a44]/60">
                       {person ? `${person.name} · ` : ''}
-                      {r.bazi?.reading ? (zh ? '已解读 · ' : 'Reading · ') : ''}
+                      {zh ? meta.zh : meta.en} · {readingOf(r) ? (zh ? '已解读 · ' : 'Reading · ') : ''}
                       {threads.length ? (zh ? `${threads.length} 条追问` : `${threads.length} follow-up${threads.length > 1 ? 's' : ''}`) : ''}
                     </span>
                     {lastQuestion ? (

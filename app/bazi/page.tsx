@@ -12,25 +12,13 @@ import { ProfileForm, relationLabel } from '@/components/profile-form';
 import { ReasoningSteps } from '@/components/reasoning';
 import { Sheet } from '@/components/sheet';
 import { ThreadView, ensureThread } from '@/components/thread-view';
+import { loadFullChart } from '@/lib/client/charts';
 import { recordsCollection, useLocale, useProfiles, useRecords } from '@/lib/client/store';
 import type { FullBaziChart } from '@/lib/bazi/full';
 import { DAY_MASTERS, ELEMENT_META } from '@/lib/content/day-masters';
 import { glossaryEntry } from '@/lib/content/glossary';
 import type { Profile } from '@/lib/profile';
 import type { BaziReading, MingRecord, PastWindow, ReadingSection, Thread } from '@/lib/records';
-
-const chartCache = new Map<string, FullBaziChart>();
-
-async function loadFullChart(profile: Profile) {
-  const key = [profile.birthDate, profile.birthTime, profile.timeConfidence, profile.gender, profile.place.latitude, profile.place.longitude].join('|');
-  const hit = chartCache.get(key);
-  if (hit) return hit;
-  const response = await fetch('/api/bazi/chart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) });
-  const body = (await response.json()) as { chart?: FullBaziChart; error?: string };
-  if (!body.chart) throw new Error(body.error ?? 'Chart failed');
-  chartCache.set(key, body.chart);
-  return body.chart;
-}
 
 function baziRecordFor(profile: Profile, locale: 'en' | 'zh'): MingRecord {
   const existing = recordsCollection.read().find((r) => r.module === 'bazi' && r.profileId === profile.id);

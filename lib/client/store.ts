@@ -240,9 +240,15 @@ export function useProfiles() {
 /* ---------------- Records (readings + follow-up threads) ---------------- */
 
 export type { MingRecord } from '@/lib/records';
-import type { MingRecord } from '@/lib/records';
+import { recordMemory, type MingRecord } from '@/lib/records';
 
 export const recordsCollection = createCollection<MingRecord>('ming:records:v1', '/api/records', 'records');
+
+/** Name-free memory of earlier readings for the AI. Excludes the record being written. */
+export function recordMemoryFor(profileIds: string[], module?: string) {
+  const records = recordsCollection.read().filter((r) => !(module && r.module === module && r.profileId && profileIds.includes(r.profileId)));
+  return recordMemory(records, profileIds);
+}
 
 export function useRecords() {
   return recordsCollection.useItems();

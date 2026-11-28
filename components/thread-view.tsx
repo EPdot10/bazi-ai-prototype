@@ -16,6 +16,7 @@ export async function askGuide(options: {
   history: Thread['messages'];
   anchor?: { kind: string; label: string; context?: string };
   records: MingRecord[];
+  context?: { module: string; input?: MingRecord['input'] };
 }) {
   const response = await fetch('/api/ask', {
     method: 'POST',
@@ -27,6 +28,7 @@ export async function askGuide(options: {
       anchor: options.anchor,
       history: options.history.slice(-6).map((m) => ({ role: m.role, content: m.answer ? m.answer.answer : m.text })),
       memory: recordMemory(options.records, options.profiles.map((p) => p.id)),
+      context: options.context,
     }),
   });
   const body = (await response.json()) as { reply?: StructuredAnswer; error?: string; quota?: { remaining: number; limit: number } };
@@ -92,6 +94,7 @@ export function ThreadView({
         history: currentThread.messages,
         anchor: { kind: currentThread.anchor.kind, label: currentThread.anchor.label, context: anchorContext },
         records: recordsCollection.read(),
+        context: current.module !== 'bazi' && current.module !== 'ask' ? { module: current.module, input: current.input } : undefined,
       });
       const latest = recordsCollection.read().find((r) => r.id === recordId) ?? withQuestion;
       recordsCollection.upsert({

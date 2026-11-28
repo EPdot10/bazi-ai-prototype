@@ -44,6 +44,11 @@ declare module 'lunar-javascript' {
 
   interface Lunar {
     getEightChar(): EightChar;
+    getMonth(): number;
+    getDay(): number;
+    getTimeZhi(): string;
+    getDayXunKong(): string;
+    getYearInGanZhi(): string;
     getDayInGanZhi(): string;
     getMonthInGanZhiExact(): string;
     getYearInGanZhiByLiChun(): string;
