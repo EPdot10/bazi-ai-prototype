@@ -6,7 +6,7 @@ import type {
   BirthTimeConfidence,
 } from '@/lib/bazi/types';
 
-const elementByCharacter: Record<
+export const elementByCharacter: Record<
   string,
   keyof BaziChartFacts['elementBalance']
 > = {
@@ -34,7 +34,7 @@ const elementByCharacter: Record<
   子: 'water',
 };
 
-const branchClashes: Record<string, string> = {
+export const branchClashes: Record<string, string> = {
   子: '午',
   午: '子',
   丑: '未',
@@ -49,7 +49,7 @@ const branchClashes: Record<string, string> = {
   亥: '巳',
 };
 
-const branchCombinations: Record<string, string> = {
+export const branchCombinations: Record<string, string> = {
   子: '丑',
   丑: '子',
   寅: '亥',
@@ -64,7 +64,7 @@ const branchCombinations: Record<string, string> = {
   未: '午',
 };
 
-const stemElements: Record<string, keyof BaziChartFacts['elementBalance']> = {
+export const stemElements: Record<string, keyof BaziChartFacts['elementBalance']> = {
   甲: 'wood',
   乙: 'wood',
   丙: 'fire',
@@ -77,7 +77,7 @@ const stemElements: Record<string, keyof BaziChartFacts['elementBalance']> = {
   癸: 'water',
 };
 
-const stemPolarity: Record<string, 'yang' | 'yin'> = {
+export const stemPolarity: Record<string, 'yang' | 'yin'> = {
   甲: 'yang',
   乙: 'yin',
   丙: 'yang',
@@ -118,7 +118,7 @@ const relationNames = {
   directResource: '正印',
 };
 
-function tenGod(dayMaster: string, stem: string) {
+export function tenGod(dayMaster: string, stem: string) {
   const dayElement = stemElements[dayMaster];
   const element = stemElements[stem];
   const samePolarity = stemPolarity[dayMaster] === stemPolarity[stem];

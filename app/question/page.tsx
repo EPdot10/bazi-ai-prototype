@@ -159,7 +159,7 @@ function NajiaTable({
                 <td className="px-2 py-2 text-black/65">
                   {line.spirit ? spiritNames[line.spirit] : '—'}
                 </td>
-                <td className="px-2 py-2 text-[#9d3027]">
+                <td className="px-2 py-2 text-[#c2402f]">
                   {marks.join(' · ') || '—'}
                 </td>
               </tr>
@@ -402,13 +402,13 @@ export default function QuestionPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f2efe8] text-[#1b1a17]">
+    <main className="min-h-screen bg-[#e8ece3] text-[#1f2a44]">
       <header className="mx-auto flex h-20 max-w-[1160px] items-center justify-between border-b border-black/10 px-6 sm:px-10">
         <Link
           className="flex items-center gap-3 font-serif text-xl tracking-[0.16em]"
           href="/"
         >
-          <span className="grid size-8 place-items-center bg-[#9d3027] text-sm text-white">
+          <span className="grid size-8 place-items-center bg-[#c2402f] text-sm text-white">
             命
           </span>
           MING
@@ -420,7 +420,7 @@ export default function QuestionPage() {
           {(['en', 'zh'] as const).map((value) => (
             <button
               aria-pressed={locale === value}
-              className={`px-3 py-2 ${locale === value ? 'bg-[#1b1a17] text-white' : ''}`}
+              className={`px-3 py-2 ${locale === value ? 'bg-[#1f2a44] text-white' : ''}`}
               key={value}
               disabled={pending}
               onClick={() => changeLocale(value)}
@@ -448,7 +448,7 @@ export default function QuestionPage() {
               </span>
             ))}
           </div>
-          <p className="mt-10 text-[10px] font-semibold tracking-[0.2em] text-[#9d3027] uppercase">
+          <p className="mt-10 text-[10px] font-semibold tracking-[0.2em] text-[#c2402f] uppercase">
             {isZh ? '六爻解读 · 正在分析' : 'Six-line reading · in progress'}
           </p>
           <h1 className="mt-4 break-words font-serif text-3xl leading-tight sm:text-5xl">
@@ -465,7 +465,7 @@ export default function QuestionPage() {
           >
             {throws.map((line, index) => (
               <span
-                className={`h-1.5 flex-1 ${line === 6 || line === 9 ? 'bg-[#9d3027]' : 'bg-[#1b1a17]/45'}`}
+                className={`h-1.5 flex-1 ${line === 6 || line === 9 ? 'bg-[#c2402f]' : 'bg-[#1f2a44]/45'}`}
                 key={`${line}-${index}`}
               />
             ))}
@@ -479,7 +479,7 @@ export default function QuestionPage() {
       ) : (
       <div className="mx-auto max-w-[1160px] px-6 pb-24 pt-14 sm:px-10 sm:pt-20">
         <Link
-          className="inline-flex items-center gap-2 text-xs text-black/45 hover:text-[#9d3027]"
+          className="inline-flex items-center gap-2 text-xs text-black/45 hover:text-[#c2402f]"
           href="/"
         >
           <ArrowLeft className="size-4" />
@@ -487,7 +487,7 @@ export default function QuestionPage() {
         </Link>
         <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.82fr)] lg:gap-24">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#9d3027] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.22em] text-[#c2402f] uppercase">
               {isZh
                 ? '三币易经起卦 · 六爻实验'
                 : 'Three-coin I Ching · six-line experiment'}
@@ -512,7 +512,7 @@ export default function QuestionPage() {
               {isZh ? '你想问什么？' : 'Your question'}
             </label>
             <textarea
-              className="mt-4 min-h-36 w-full resize-y border border-black/15 bg-white/45 p-5 text-base leading-7 outline-none transition-colors focus:border-[#9d3027]"
+              className="mt-4 min-h-36 w-full resize-y border border-black/15 bg-white/45 p-5 text-base leading-7 outline-none transition-colors focus:border-[#c2402f]"
               id="iching-question"
               maxLength={280}
               disabled={throws.length > 0 || pending || shaking}
@@ -540,7 +540,7 @@ export default function QuestionPage() {
               {isZh ? '你关心的时间范围' : 'Timeframe you have in mind'}
             </label>
             <select
-              className="mt-3 min-h-12 w-full border border-black/15 bg-white/45 px-4 text-sm outline-none focus:border-[#9d3027]"
+              className="mt-3 min-h-12 w-full border border-black/15 bg-white/45 px-4 text-sm outline-none focus:border-[#c2402f]"
               id="iching-timeframe"
               disabled={throws.length > 0 || pending || shaking}
               onChange={(event) => {
@@ -561,7 +561,7 @@ export default function QuestionPage() {
 
             <div className="mt-10 flex flex-wrap items-center gap-3">
               <button
-                className="inline-flex min-h-12 items-center gap-3 bg-[#1b1a17] px-6 text-xs font-semibold tracking-[0.12em] text-white uppercase transition-colors hover:bg-[#9d3027] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex min-h-12 items-center gap-3 bg-[#1f2a44] px-6 text-xs font-semibold tracking-[0.12em] text-white uppercase transition-colors hover:bg-[#c2402f] disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={
                   question.trim().length < 8 || throws.length === 6 || pending || shaking
                 }
@@ -584,7 +584,7 @@ export default function QuestionPage() {
               {throws.length > 0 ? (
                 <button
                   disabled={shaking}
-                  className="inline-flex min-h-12 items-center gap-2 px-3 text-xs text-black/50 hover:text-[#9d3027]"
+                  className="inline-flex min-h-12 items-center gap-2 px-3 text-xs text-black/50 hover:text-[#c2402f]"
                   onClick={resetCast}
                   type="button"
                 >
@@ -594,7 +594,7 @@ export default function QuestionPage() {
               ) : null}
               <button
                 disabled={shaking}
-                className="min-h-12 px-3 text-xs text-black/40 underline-offset-4 hover:text-[#9d3027] hover:underline"
+                className="min-h-12 px-3 text-xs text-black/40 underline-offset-4 hover:text-[#c2402f] hover:underline"
                 onClick={clearSession}
                 type="button"
               >
@@ -618,7 +618,7 @@ export default function QuestionPage() {
                       : `Line ${index + 1}${throws.length > index ? ', complete' : ''}`
                   }
                   aria-current={throws.length === index ? 'step' : undefined}
-                  className={`grid size-8 shrink-0 place-items-center rounded-full border text-[10px] tabular-nums transition-colors ${throws.length > index ? 'border-[#9d3027] bg-[#9d3027] text-white' : 'border-black/15 text-black/40'}`}
+                  className={`grid size-8 shrink-0 place-items-center rounded-full border text-[10px] tabular-nums transition-colors ${throws.length > index ? 'border-[#c2402f] bg-[#c2402f] text-white' : 'border-black/15 text-black/40'}`}
                   key={index}
                 >
                   {index + 1}
@@ -629,7 +629,7 @@ export default function QuestionPage() {
               <div className="mt-9">
                 <button
                   ref={submitRef}
-                  className="mt-6 min-h-12 bg-[#9d3027] px-6 text-xs font-semibold tracking-[0.12em] text-white uppercase disabled:opacity-50"
+                  className="mt-6 min-h-12 bg-[#c2402f] px-6 text-xs font-semibold tracking-[0.12em] text-white uppercase disabled:opacity-50"
                   disabled={pending || shaking}
                   onClick={requestReading}
                   type="button"
@@ -653,10 +653,10 @@ export default function QuestionPage() {
 
           <div className="self-start border border-black/10 bg-white/35 p-6 shadow-[0_20px_80px_rgb(55_35_22_/_5%)] sm:p-9">
             <div className="flex items-center justify-between border-b border-black/10 pb-5">
-              <p className="text-[10px] font-semibold tracking-[0.2em] text-[#9d3027] uppercase">
+              <p className="text-[10px] font-semibold tracking-[0.2em] text-[#c2402f] uppercase">
                 {isZh ? '你的卦象' : 'Your cast'}
               </p>
-              <span className="font-serif text-3xl text-[#9d3027]">卦</span>
+              <span className="font-serif text-3xl text-[#c2402f]">卦</span>
             </div>
             <div
               aria-hidden="true"
@@ -700,7 +700,7 @@ export default function QuestionPage() {
                           : '——'
                         : '· · ·'}
                     </span>
-                    <span className="w-24 shrink-0 text-right text-xs text-[#9d3027]">
+                    <span className="w-24 shrink-0 text-right text-xs text-[#c2402f]">
                       {line
                         ? `${line}${line === 6 || line === 9 ? (isZh ? ' · 变' : ' · moving') : ''}`
                         : ''}
@@ -735,7 +735,7 @@ export default function QuestionPage() {
                   </div>
                 ) : null}
                 <details className="mt-3 w-full border-t border-black/10 pt-5">
-                  <summary className="cursor-pointer text-sm text-[#9d3027]">
+                  <summary className="cursor-pointer text-sm text-[#c2402f]">
                     {isZh ? '查看纳甲排盘细节' : 'View Na Jia chart details'}
                   </summary>
                   <NajiaTable chart={cast.original} isZh={isZh} />
@@ -769,7 +769,7 @@ export default function QuestionPage() {
             aria-live="polite"
             className="mt-20 max-w-4xl scroll-mt-8 border-t border-black/15 pt-10"
           >
-            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#9d3027] uppercase">
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#c2402f] uppercase">
               {isZh ? '针对你的问题' : 'For your question'}
             </p>
             <h2 className="mt-5 font-serif text-3xl leading-snug sm:text-4xl">
@@ -790,7 +790,7 @@ export default function QuestionPage() {
               </div>
             </div>
             <details className="mt-10 border-t border-black/10 pt-5">
-              <summary className="cursor-pointer text-sm text-[#9d3027]">
+              <summary className="cursor-pointer text-sm text-[#c2402f]">
                 {isZh ? '为什么会这样解读？' : 'Why this interpretation?'}
               </summary>
               <p className="mt-4 leading-7 text-black/65">{answer.symbolism}</p>

@@ -17,6 +17,10 @@ const localBindingConfig = {
   // the generated Wrangler config. Without this, an empty vars object can
   // remove the model configuration on every deployment.
   keep_vars: true,
+  // Production domain: a subdomain of the owner's Cloudflare zone. The old
+  // workers.dev address keeps working alongside it.
+  workers_dev: true,
+  routes: [{ pattern: 'ming.epdotstudio.com', custom_domain: true }],
   compatibility_flags: ['nodejs_compat'],
   d1_databases: d1
     ? [

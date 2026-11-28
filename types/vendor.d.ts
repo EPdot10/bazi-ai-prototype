@@ -7,8 +7,22 @@ declare module 'lunar-javascript' {
     getDayGan(): string;
   }
 
+  interface JieQi {
+    getName(): string;
+    getSolar(): { toYmd(): string };
+  }
+
   interface Lunar {
     getEightChar(): EightChar;
+    getDayInGanZhi(): string;
+    getMonthInGanZhiExact(): string;
+    getYearInGanZhiByLiChun(): string;
+    getMonthInChinese(): string;
+    getDayInChinese(): string;
+    getDayYi(): string[];
+    getDayJi(): string[];
+    getPrevJieQi(): JieQi;
+    getNextJieQi(): JieQi;
   }
 
   export class Solar {
@@ -20,6 +34,7 @@ declare module 'lunar-javascript' {
       minute: number,
       second: number,
     ): Solar;
+    static fromYmd(year: number, month: number, day: number): Solar;
     getLunar(): Lunar;
   }
 }

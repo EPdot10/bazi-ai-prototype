@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const model =
       process.env.DEEPSEEK_FREE_MODEL ??
       process.env.DEEPSEEK_MODEL ??
-      'deepseek-v4-flash';
+      'deepseek-flash';
     if (
       ![
         'deepseek-v4-flash',
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
           },
           signal: controller.signal,
           body: JSON.stringify({
-            model: model === 'deepseek-flash' ? 'deepseek-v4-flash' : model,
+            model: model.startsWith('deepseek-v4-flash') ? 'deepseek-flash' : model,
             thinking: { type: 'disabled' },
             response_format: { type: 'json_object' },
             temperature: 0.45,

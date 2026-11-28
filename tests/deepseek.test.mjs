@@ -117,3 +117,23 @@ test('reading follow-up uses only the supplied report context and requested lang
     else process.env.DEEPSEEK_FREE_MODEL = previousModel;
   }
 });
+
+test('retired v4 Flash names and the default resolve to the official deepseek-flash alias', async () => {
+  const { configuredModel } = await import('../lib/deepseek.ts');
+  const previousFree = process.env.DEEPSEEK_FREE_MODEL;
+  const previousModel = process.env.DEEPSEEK_MODEL;
+  try {
+    delete process.env.DEEPSEEK_FREE_MODEL;
+    delete process.env.DEEPSEEK_MODEL;
+    assert.equal(configuredModel(), 'deepseek-flash');
+    process.env.DEEPSEEK_MODEL = 'deepseek-v4-flash';
+    assert.equal(configuredModel(), 'deepseek-flash');
+    process.env.DEEPSEEK_MODEL = 'deepseek-flash';
+    assert.equal(configuredModel(), 'deepseek-flash');
+  } finally {
+    if (previousFree === undefined) delete process.env.DEEPSEEK_FREE_MODEL;
+    else process.env.DEEPSEEK_FREE_MODEL = previousFree;
+    if (previousModel === undefined) delete process.env.DEEPSEEK_MODEL;
+    else process.env.DEEPSEEK_MODEL = previousModel;
+  }
+});

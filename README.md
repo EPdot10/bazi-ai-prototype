@@ -12,6 +12,40 @@ MING is a bilingual (English/Chinese) prototype that turns selected Chinese meta
 - Feedback is opt-in. Survey and prediction feedback are written to Cloudflare D1; the feedback API does not accept birth date, name, city, or chart data.
 - The two fixed-result dates (`1000-01-01` and `1000-01-02`) remain reserved for testing but their fixture switch is disabled. They use the normal live interpretation path while `ENABLE_TEST_FIXTURES` is false.
 
+## v2 product (redesign/v2, November 2026)
+
+The site is now a profile-centred product rather than a single reading:
+
+| Route | What it does |
+| --- | --- |
+| `/` | Landing page with instant Day Master card (no sign-up) |
+| `/me` | Own chart: shareable card, four pillars, element balance, entry to the Life Reading |
+| `/reading` | The original phased Life Reading (prefilled via `?profile=<id>&fresh=1`) |
+| `/today` | Daily brief: day pillar vs Day Master (ten-god), almanac, solar term, week ahead |
+| `/ask` | AI chart guide for one or two saved people; links to Six Yao at `/question` |
+| `/match`, `/match/<code>` | Compatibility between saved charts, or via an invite link the other person completes |
+| `/people` | Saved charts for family, partners, friends |
+| `/login`, `/account` | Email magic-link sign-in, sync, sign-out, delete account |
+| `/day-masters`, `/day-masters/<slug>`, `/2027-fire-goat`, `/what-is-bazi` | SEO content |
+| `/privacy`, `/terms` | Legal pages |
+
+Charts are calculated deterministically on the server (`/api/chart`, `/api/today`, `lib/match.ts`). DeepSeek is used only for the Life Reading, Ask, Match narratives and Six Yao, through the official `deepseek-flash` alias (currently DeepSeek-V4.1-Flash-1017). Retired `deepseek-v4-flash*` names are normalised to it.
+
+Without sign-in, profiles live in `localStorage` only. With sign-in they sync to D1 (`users`, `sessions`, `login_tokens`, `profiles`, `invites`, migration `0002`).
+
+### Production setup for v2
+
+1. Apply the new migration: `npm run build && npx wrangler d1 migrations apply FEEDBACK_DB --remote --config dist/server/wrangler.json`
+2. Worker secrets / variables (Cloudflare dashboard → Workers → bazi-ai-prototype → Settings → Variables and Secrets):
+   - `RESEND_API_KEY` (secret) — from resend.com, after verifying the `epdotstudio.com` domain there
+   - `AUTH_EMAIL_FROM` — e.g. `MING <hello@epdotstudio.com>`
+   - `PUBLIC_SITE_URL` — `https://ming.epdotstudio.com`
+   - `DEEPSEEK_MODEL` — `deepseek-flash`, or delete it (the code defaults to it)
+   - `RATE_LIMIT_ENABLED` — `true`
+3. Deploy: `npx wrangler deploy --config dist/server/wrangler.json --keep-vars`. The config declares `ming.epdotstudio.com` as a Worker custom domain, so Cloudflare creates the DNS record and certificate automatically (the zone is in the same account). `workers.dev` stays enabled.
+
+Local development: copy `.dev.vars` with `AUTH_DEV_LINKS=true` to show sign-in links on screen instead of emailing them, then apply migrations locally with `npx wrangler d1 migrations apply FEEDBACK_DB --local --config dist/server/wrangler.json --persist-to .wrangler/state`.
+
 ## Stack and key paths
 
 - Next-style App Router application built with `vinext`, Vite, and the Cloudflare Vite plugin.

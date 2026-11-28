@@ -45,17 +45,17 @@ function deepSeekTimeoutMs() {
     : DEFAULT_DEEPSEEK_TIMEOUT_MS;
 }
 
-function configuredModel() {
+// DeepSeek's official alias `deepseek-flash` currently points at
+// DeepSeek-V4.1-Flash-1017. The older `deepseek-v4-flash*` names are retired
+// (still accepted upstream), so they are normalised to the official alias.
+export function configuredModel() {
   const configuredValue =
     process.env.DEEPSEEK_FREE_MODEL ??
     process.env.DEEPSEEK_MODEL ??
-    'deepseek-v4-flash';
-  // Older deployments used the generic alias. Keep the deployment compatible
-  // while routing it to the current Flash model requested for this pass.
-  const value =
-    configuredValue === 'deepseek-flash'
-      ? 'deepseek-v4-flash'
-      : configuredValue;
+    'deepseek-flash';
+  const value = configuredValue.startsWith('deepseek-v4-flash')
+    ? 'deepseek-flash'
+    : configuredValue;
   if (!ALLOWED_FLASH_MODELS.has(value)) {
     throw new Error(
       'DEEPSEEK_FREE_MODEL/DEEPSEEK_MODEL must be an allowed Flash model',
@@ -318,6 +318,79 @@ export async function generateReadingFollowup(input: ReadingFollowupRequest) {
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError')
       throw new Error(`DeepSeek model ${model} timed out`);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Small JSON-mode helper for the newer product surfaces (Ask, Match, Today).
+ * The caller owns the prompt; this only handles transport, timeout and parsing.
+ */
+export async function callDeepSeekJson(options: {
+  system: string;
+  user: unknown;
+  maxTokens?: number;
+  temperature?: number;
+  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+}): Promise<unknown> {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) throw new Error('DEEPSEEK_API_KEY is not configured');
+  const baseUrl = process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com';
+  const model = configuredModel();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), deepSeekTimeoutMs());
+  try {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        thinking: { type: 'disabled' },
+        response_format: { type: 'json_object' },
+        temperature: options.temperature ?? 0.55,
+        max_tokens: options.maxTokens ?? 1_400,
+        messages: [
+          { role: 'system', content: options.system },
+          ...(options.history ?? []),
+          {
+            role: 'user',
+            content:
+              typeof options.user === 'string'
+                ? options.user
+                : JSON.stringify(options.user),
+          },
+        ],
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`DeepSeek request failed with status ${response.status}`);
+    }
+    const payload = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = payload.choices?.[0]?.message?.content?.trim();
+    if (!content) throw new Error(`DeepSeek model ${model} returned an empty response`);
+    const normalized = content.replace(/^```json\s*/i, '').replace(/```$/, '');
+    try {
+      return JSON.parse(normalized) as unknown;
+    } catch {
+      const first = normalized.indexOf('{');
+      const last = normalized.lastIndexOf('}');
+      if (first >= 0 && last > first) {
+        return JSON.parse(normalized.slice(first, last + 1)) as unknown;
+      }
+      throw new Error(`DeepSeek model ${model} returned invalid JSON`);
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error(`DeepSeek model ${model} timed out`);
+    }
     throw error;
   } finally {
     clearTimeout(timeout);

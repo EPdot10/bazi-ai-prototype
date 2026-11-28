@@ -1,33 +1,29 @@
-import type { Metadata } from 'next';
-import { Cormorant_Garamond, Manrope } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
-const sans = Manrope({ variable: '--font-sans-site', subsets: ['latin'] });
-const heading = Cormorant_Garamond({
-  variable: '--font-heading-site',
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-});
-
 export const metadata: Metadata = {
-  title: 'MING — Your Chinese Elemental Profile',
-  description:
-    'A private prototype for culturally grounded BaZi and Five Element interpretation.',
-  other: {
-    google: 'notranslate',
+  metadataBase: new URL('https://ming.epdotstudio.com'),
+  title: {
+    default: 'MING — Your Chinese birth chart, explained honestly',
+    template: '%s · MING',
   },
+  description:
+    'Find your BaZi Day Master in 30 seconds, then explore your timing, relationships and the year ahead in plain English or Chinese. A cultural reflection tool, not a prophecy.',
+  openGraph: {
+    type: 'website',
+    siteName: 'MING',
+    images: ['/art/og-default.svg'],
+  },
+  icons: { icon: '/favicon.svg' },
+  other: { google: 'notranslate' },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export const viewport: Viewport = { themeColor: '#e8ece3' };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" translate="no">
-      <body
-        className={`${sans.variable} ${heading.variable} notranslate antialiased`}
-      >
-        {children}
-      </body>
+      <body className="notranslate antialiased">{children}</body>
     </html>
   );
 }

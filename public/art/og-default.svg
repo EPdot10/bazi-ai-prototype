@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#e8ece3"/>
+  <circle cx="930" cy="230" r="120" fill="#c2402f"/>
+  <path d="M0 470 C120 420 200 360 300 372 C400 384 440 300 560 290 C680 280 720 400 840 386 C960 372 1040 320 1200 340 L1200 630 L0 630Z" fill="#1f2a44" fill-opacity=".35"/>
+  <path d="M0 540 C100 510 180 470 280 486 C380 502 430 550 560 540 C690 530 730 470 860 480 C990 490 1080 540 1200 530 L1200 630 L0 630Z" fill="#1f2a44" fill-opacity=".85"/>
+  <text x="80" y="200" font-family="Georgia,serif" font-size="96" font-weight="700" fill="#1f2a44">MING</text>
+  <text x="80" y="280" font-family="Georgia,serif" font-size="44" fill="#1f2a44">Your Chinese birth chart,</text>
+  <text x="80" y="336" font-family="Georgia,serif" font-size="44" fill="#1f2a44">explained honestly.</text>
+</svg>
