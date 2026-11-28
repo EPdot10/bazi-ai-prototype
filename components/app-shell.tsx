@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, Heart, MessageCircle, Sparkles, Users } from 'lucide-react';
 import { useEffect } from 'react';

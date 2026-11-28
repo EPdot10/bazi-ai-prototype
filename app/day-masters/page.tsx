@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 
 import { AppShell } from '@/components/app-shell';
 import { useLocale } from '@/lib/client/store';

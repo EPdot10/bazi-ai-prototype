@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/components/link';
 import { useRef, useState } from 'react';
 
 import { AppShell } from '@/components/app-shell';
@@ -16,7 +15,6 @@ export default function Landing() {
   const [locale] = useLocale();
   const zh = locale === 'zh';
   const { self, save } = useProfiles();
-  const router = useRouter();
   const [result, setResult] = useState<{ profile: Profile; chart: ChartSummary } | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -29,7 +27,7 @@ export default function Landing() {
   function keep() {
     if (!result) return;
     save({ ...result.profile, relation: 'self', id: self?.id ?? result.profile.id });
-    router.push('/me');
+    window.location.assign('/me');
   }
 
   return (

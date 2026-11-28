@@ -23,6 +23,11 @@ export const viewport: Viewport = { themeColor: '#e8ece3' };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" translate="no">
+      <head>
+        <link href="/fonts/fonts.css" rel="stylesheet" />
+        <link as="font" crossOrigin="" href="/fonts/manrope-latin-wght-normal.woff2" rel="preload" type="font/woff2" />
+        <link as="font" crossOrigin="" href="/fonts/alegreya-latin-wght-normal.woff2" rel="preload" type="font/woff2" />
+      </head>
       <body className="notranslate antialiased">{children}</body>
     </html>
   );

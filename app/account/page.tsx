@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/components/link';
 
 import { AppShell } from '@/components/app-shell';
 import { signOut, useLocale, useProfiles, useSession } from '@/lib/client/store';
@@ -11,14 +10,13 @@ export default function AccountPage() {
   const zh = locale === 'zh';
   const session = useSession();
   const { profiles, remove } = useProfiles();
-  const router = useRouter();
 
   async function deleteAccount() {
     if (!window.confirm(zh ? '删除账户会同时删除云端所有命盘，且无法恢复。确定吗？' : 'Deleting your account removes every chart stored in it. This cannot be undone. Continue?')) return;
     await fetch('/api/me', { method: 'DELETE' });
     for (const profile of profiles) remove(profile.id);
     await signOut();
-    router.push('/');
+    window.location.assign('/');
   }
 
   function clearDevice() {
@@ -39,7 +37,7 @@ export default function AccountPage() {
               className="btn btn-ghost mt-5"
               onClick={async () => {
                 await signOut();
-                router.push('/');
+                window.location.assign('/');
               }}
               type="button"
             >
